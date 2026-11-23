@@ -47,8 +47,24 @@ export default defineConfig({
       },
     },
     plugins: [
-      // Add Nitro plugin for Vercel deployment
-      ...(isVercel ? [nitro()] : []),
+      // Add Nitro plugin for Vercel deployment.
+      // functionRules raises the timeout ceiling only for createServerFn
+      // calls (always proxied through /_serverFn/** — see
+      // @tanstack/start-plugin-core's default serverFns.base). A few of
+      // them run sequential AI calls that legitimately take well past
+      // Vercel's default function timeout: generateProjectEbook (one AI
+      // call per chapter), generateProjectPlaybook (one per scene), and
+      // generateSalesPageViaPageForge (proxies to an external ~55s
+      // generation). This costs nothing for the fast calls — Vercel bills
+      // actual execution time, not the configured maximum — it only stops
+      // these specific slow ones from being killed mid-generation.
+      // A standalone nitro.config.ts is NOT picked up by this plugin in
+      // this setup (verified against a real `VERCEL=1` build: .vc-config
+      // had no maxDuration until passed here) — this inline config is the
+      // one that actually reaches the Vercel Build Output API.
+      ...(isVercel
+        ? [nitro({ vercel: { functionRules: { "/_serverFn/**": { maxDuration: 60 } } } })]
+        : []),
     ],
   },
 });
