@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { createProjectFromOffer } from "@/lib/project.functions";
+import { createProjectFromOffer, generateProjectEbook } from "@/lib/project.functions";
 import { toast } from "sonner";
 import {
   fetchScaledAds,
@@ -89,6 +89,7 @@ function ScaledPage() {
   const PAGE_SIZE = 10;
   const navigate = useNavigate();
   const createFromOffer = useServerFn(createProjectFromOffer);
+  const genEbook = useServerFn(generateProjectEbook);
   const [modeling, setModeling] = useState<string | null>(null);
   const [formatTarget, setFormatTarget] = useState<Scaled | null>(null);
 
@@ -264,6 +265,13 @@ function ScaledPage() {
           videoUrl: resolveAdVideoUrl(r),
         },
       });
+      if (format === "ebook") {
+        toast.success("Projeto criado — gerando eBook completo com IA…");
+        const { ebookId } = await genEbook({ data: { id: out.id, mode: "kdp" } });
+        toast.success("eBook gerado!");
+        navigate({ to: "/produtos/ebook/$id", params: { id: ebookId } });
+        return;
+      }
       toast.success("Estratégia modelada");
       navigate({ to: "/projetos/$id", params: { id: out.id }, search: { tab: "escala" } as never });
     } catch (e) {

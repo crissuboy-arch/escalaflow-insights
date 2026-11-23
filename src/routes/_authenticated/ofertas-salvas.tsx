@@ -25,7 +25,7 @@ import {
 import { toast } from "sonner";
 import { openAdLink } from "@/lib/external";
 import { useServerFn } from "@tanstack/react-start";
-import { createProjectFromOffer } from "@/lib/project.functions";
+import { createProjectFromOffer, generateProjectEbook } from "@/lib/project.functions";
 import { resolveAdImageUrl, resolveAdVideoUrl } from "@/lib/collector/media-url";
 import { OpportunityMedia } from "@/components/OpportunityMedia";
 import { ModelarProdutoDialog, type ProductFormat } from "@/components/ModelarProdutoDialog";
@@ -37,6 +37,7 @@ function SavedPage() {
   const navigate = useNavigate();
   const [ads, setAds] = useState<PersistedAd[]>([]);
   const createFromOffer = useServerFn(createProjectFromOffer);
+  const genEbook = useServerFn(generateProjectEbook);
   const [creating, setCreating] = useState<string | null>(null);
   const [formatTarget, setFormatTarget] = useState<PersistedAd | null>(null);
 
@@ -83,6 +84,13 @@ function SavedPage() {
           videoUrl: resolveAdVideoUrl(a),
         },
       });
+      if (format === "ebook") {
+        toast.success("Projeto criado — gerando eBook completo com IA…");
+        const { ebookId } = await genEbook({ data: { id: r.id, mode: "kdp" } });
+        toast.success("eBook gerado!");
+        navigate({ to: "/produtos/ebook/$id", params: { id: ebookId } });
+        return;
+      }
       toast.success("Estratégia modelada");
       navigate({ to: "/projetos/$id", params: { id: r.id }, search: { tab: "escala" } as never });
     } catch (e) {

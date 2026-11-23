@@ -432,14 +432,11 @@ function ProjectWorkspace() {
             <CardContent className="space-y-3 p-6">
               {project.ebook_id ? (
                 <>
-                  <p className="text-sm">Ebook pronto. Abra no editor para revisar e exportar.</p>
+                  <p className="text-sm">Ebook pronto. Abra para revisar os capítulos e exportar em PDF.</p>
                   <div className="flex flex-wrap gap-2">
-                    <Link
-                      to="/produtos/ebook"
-                      search={{ id: project.ebook_id } as never}
-                    >
+                    <Link to="/produtos/ebook/$id" params={{ id: project.ebook_id }}>
                       <Button variant="secondary">
-                        <BookOpen className="mr-2 h-4 w-4" /> Abrir editor
+                        <BookOpen className="mr-2 h-4 w-4" /> Ver capítulos e exportar
                       </Button>
                     </Link>
                     <Button onClick={() => handleTabChange("playbook")}>
@@ -528,14 +525,14 @@ function ProjectWorkspace() {
             <CardContent className="space-y-3 p-6 text-sm">
               <p>Exportações disponíveis depois que ebook/playbook forem gerados:</p>
               <ul className="list-disc pl-5 text-muted-foreground">
-                <li>PDF, DOCX, EPUB — pelo editor de Ebook.</li>
+                <li>PDF — pela página do Ebook (capítulos reais gerados por IA).</li>
                 <li>Link público mobile — pela tela do Playbook.</li>
               </ul>
               <div className="flex gap-2 pt-2">
                 {project.ebook_id ? (
-                  <Link to="/produtos/ebook" search={{ id: project.ebook_id } as never}>
+                  <Link to="/produtos/ebook/$id" params={{ id: project.ebook_id }}>
                     <Button variant="secondary">
-                      <FileDown className="mr-2 h-4 w-4" /> Exportar Ebook
+                      <FileDown className="mr-2 h-4 w-4" /> Exportar Ebook (PDF)
                     </Button>
                   </Link>
                 ) : null}
@@ -567,8 +564,16 @@ function ProjectWorkspace() {
                 ? (project.meta!.creatives as never[])
                 : []
             }
+            initialPinkLogic={
+              Array.isArray(project.meta?.creativesPinkLogic)
+                ? (project.meta!.creativesPinkLogic as never[])
+                : []
+            }
             onSaved={(list) =>
               setProject({ ...project, meta: { ...project.meta, creatives: list } })
+            }
+            onSavedPinkLogic={(list) =>
+              setProject({ ...project, meta: { ...project.meta, creativesPinkLogic: list } })
             }
             onNext={() => handleTabChange("pagina")}
           />
@@ -577,8 +582,17 @@ function ProjectWorkspace() {
           <SalesPageTab
             projectId={id}
             initial={(project.meta?.salesPage as { page: SalesPage; prompts: { lovable: string; googleAiStudio: string; html: string; v0: string; claude: string } } | undefined) ?? null}
+            initialPageForgeHtml={
+              (project.meta?.salesPageForge as { html?: string } | undefined)?.html ?? null
+            }
             onSaved={(d) =>
               setProject({ ...project, meta: { ...project.meta, salesPage: d } })
+            }
+            onSavedPageForge={(html) =>
+              setProject({
+                ...project,
+                meta: { ...project.meta, salesPageForge: { html, generatedAt: new Date().toISOString() } },
+              })
             }
             onNext={() => handleTabChange("checkout")}
           />

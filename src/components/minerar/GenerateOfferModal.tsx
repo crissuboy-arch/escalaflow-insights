@@ -32,7 +32,7 @@ import {
   type VslScript,
   type GeneratedAd,
 } from "@/lib/offer-generator.functions";
-import { createProjectFromOffer } from "@/lib/project.functions";
+import { createProjectFromOffer, generateProjectEbook } from "@/lib/project.functions";
 import { resolveAdImageUrl } from "@/lib/collector/media-url";
 import { PRODUCT_FORMATS, type ProductFormat } from "@/components/ModelarProdutoDialog";
 
@@ -80,6 +80,7 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
   const generateVsl = useServerFn(generateVslFn);
   const generateAds = useServerFn(generateAdsFn);
   const saveProject = useServerFn(createProjectFromOffer);
+  const genEbook = useServerFn(generateProjectEbook);
 
   const [step, setStep] = useState<Step>("idle");
   const [analysis, setAnalysis] = useState<OfferAnalysis | null>(null);
@@ -87,6 +88,8 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
   const [vsl, setVsl] = useState<VslScript | null>(null);
   const [ads, setAds] = useState<GeneratedAd[] | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [ebookId, setEbookId] = useState<string | null>(null);
+  const [savingProject, setSavingProject] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set(["analyzing"]));
   const [format, setFormat] = useState<ProductFormat>("ebook");
@@ -107,6 +110,7 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
       setVsl(null);
       setAds(null);
       setProjectId(null);
+      setEbookId(null);
       setErrorMsg(null);
       setExpanded(new Set(["analyzing"]));
       onClose();
@@ -196,6 +200,7 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
 
   const handleSave = async () => {
     if (!newOffer || !analysis) return;
+    setSavingProject(true);
     try {
       const r = await saveProject({
         data: {
@@ -219,8 +224,16 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
       });
       setProjectId(r.id);
       toast.success("Projeto criado com sucesso!");
+      if (format === "ebook") {
+        toast.success("Gerando eBook completo com IA…");
+        const { ebookId: newEbookId } = await genEbook({ data: { id: r.id, mode: "kdp" } });
+        setEbookId(newEbookId);
+        toast.success("eBook gerado!");
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao salvar projeto");
+    } finally {
+      setSavingProject(false);
     }
   };
 
@@ -540,7 +553,19 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
                 </p>
               </div>
 
-              {projectId ? (
+              {projectId && format === "ebook" && savingProject ? (
+                <Button className="w-full text-white" style={{ background: "var(--gradient-primary)" }} disabled>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Gerando eBook completo com IA…
+                </Button>
+              ) : projectId && format === "ebook" && ebookId ? (
+                <Button
+                  className="w-full text-white"
+                  style={{ background: "var(--gradient-primary)" }}
+                  onClick={() => navigate({ to: "/produtos/ebook/$id", params: { id: ebookId } })}
+                >
+                  <Rocket className="mr-2 h-4 w-4" /> Ver capítulos e exportar PDF
+                </Button>
+              ) : projectId ? (
                 <Button
                   className="w-full text-white"
                   style={{ background: "var(--gradient-primary)" }}
@@ -579,8 +604,14 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
                     className="w-full text-white"
                     style={{ background: "var(--gradient-primary)" }}
                     onClick={handleSave}
+                    disabled={savingProject}
                   >
-                    <FolderOpen className="mr-2 h-4 w-4" /> Salvar no Projeto EscalaFlow
+                    {savingProject ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FolderOpen className="mr-2 h-4 w-4" />
+                    )}
+                    {savingProject ? "Salvando…" : "Salvar no Projeto EscalaFlow"}
                   </Button>
                 </div>
               )}

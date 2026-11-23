@@ -3,7 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type AiModule =
   | "copy"
   | "salesPage"
+  | "salesPageForge"
   | "creative"
+  | "creativePinkLogic"
   | "checkout"
   | "escala"
   | "ebook"

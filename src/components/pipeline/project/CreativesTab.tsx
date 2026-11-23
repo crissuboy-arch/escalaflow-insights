@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Megaphone, Wand2 } from "lucide-react";
+import { Loader2, Megaphone, Wand2, Image, Download } from "lucide-react";
 import {
   ADS_FORMATS,
   DIMENSIONS,
@@ -23,6 +23,9 @@ import {
 import type { Creative } from "@/lib/ads.server";
 import { CreativeCard } from "@/components/pipeline/CreativeCard";
 import { cn } from "@/lib/utils";
+import { generateCreativeViaPinkLogic } from "@/lib/pinklogic.functions";
+
+type PinkLogicCreative = { imageDataUrl: string; title: string; createdAt: string };
 
 type Saved = Creative & {
   platform?: string;
@@ -35,18 +38,25 @@ type Saved = Creative & {
 export function CreativesTab({
   projectId,
   initial,
+  initialPinkLogic,
   onSaved,
+  onSavedPinkLogic,
   onNext,
 }: {
   projectId: string;
   initial: Saved[];
+  initialPinkLogic?: PinkLogicCreative[];
   onSaved?: (creatives: Saved[]) => void;
+  onSavedPinkLogic?: (creatives: PinkLogicCreative[]) => void;
   onNext?: () => void;
 }) {
   const gen = useServerFn(generateCreative);
   const genVar = useServerFn(generateCreativeVariations);
+  const genPinkLogic = useServerFn(generateCreativeViaPinkLogic);
 
   const [list, setList] = useState<Saved[]>(initial);
+  const [pinkLogicList, setPinkLogicList] = useState<PinkLogicCreative[]>(initialPinkLogic ?? []);
+  const [pinkLogicBusy, setPinkLogicBusy] = useState(false);
   const [platform, setPlatform] = useState<PlatformId>(PLATFORMS[0].id);
   const [objective, setObjective] = useState<ObjectiveId>(OBJECTIVES[0].id);
   const [formatId, setFormatId] = useState<AdsFormatId>(ADS_FORMATS[0].id);
@@ -122,6 +132,26 @@ export function CreativesTab({
       toast.error(e instanceof Error ? e.message : "Falha ao gerar variações");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function runPinkLogic() {
+    setPinkLogicBusy(true);
+    try {
+      const r = await genPinkLogic({ data: { projectId } });
+      const entry: PinkLogicCreative = {
+        imageDataUrl: r.imageDataUrl,
+        title: "Criativo Pink Logic",
+        createdAt: new Date().toISOString(),
+      };
+      const next = [...pinkLogicList, entry];
+      setPinkLogicList(next);
+      onSavedPinkLogic?.(next);
+      toast.success("Criativo visual gerado pelo Pink Logic.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao gerar criativo via Pink Logic");
+    } finally {
+      setPinkLogicBusy(false);
     }
   }
 
@@ -226,6 +256,52 @@ export function CreativesTab({
               Gerar 3 variações
             </Button>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/60">
+        <CardContent className="space-y-3 p-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Image className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-semibold">Criativo Visual Real (Pink Logic)</p>
+              <p className="text-xs text-muted-foreground">
+                Chama o Pink Logic (serviço externo já publicado) e renderiza um PNG real
+                1080×1080 a partir do briefing deste projeto — não é um texto, é a imagem
+                pronta para postar.
+              </p>
+            </div>
+          </div>
+          <Button onClick={runPinkLogic} disabled={pinkLogicBusy}>
+            {pinkLogicBusy ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Image className="mr-2 h-4 w-4" />
+            )}
+            {pinkLogicBusy ? "Gerando…" : "Gerar Criativo com Pink Logic"}
+          </Button>
+          {pinkLogicList.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {[...pinkLogicList].reverse().map((c, i) => (
+                <div key={c.createdAt + i} className="space-y-1.5">
+                  <img
+                    src={c.imageDataUrl}
+                    alt={c.title}
+                    className="aspect-square w-full rounded-md border border-border/60 object-cover"
+                  />
+                  <a
+                    href={c.imageDataUrl}
+                    download={`criativo-pinklogic-${i}.png`}
+                    className="flex items-center gap-1 text-xs text-primary hover:underline"
+                  >
+                    <Download className="h-3 w-3" /> Baixar
+                  </a>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

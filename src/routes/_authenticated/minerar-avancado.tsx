@@ -62,7 +62,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { openAdLink } from "@/lib/external";
 import { CATEGORY_LIST, KEYWORD_CATEGORIES, type CategoryId } from "@/lib/mining/keywords";
 import { useServerFn } from "@tanstack/react-start";
-import { createProjectFromOffer } from "@/lib/project.functions";
+import { createProjectFromOffer, generateProjectEbook } from "@/lib/project.functions";
 import { SkillButton } from "@/components/module-skills/SkillButton";
 import { GenerateOfferModal } from "@/components/minerar/GenerateOfferModal";
 import { ModelarProdutoDialog, type ProductFormat } from "@/components/ModelarProdutoDialog";
@@ -177,6 +177,7 @@ function MinePage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
   const createFromOffer = useServerFn(createProjectFromOffer);
+  const genEbook = useServerFn(generateProjectEbook);
   const [modeling, setModeling] = useState<string | null>(null);
   const [generateTarget, setGenerateTarget] = useState<CollectedAd | null>(null);
   const [formatTarget, setFormatTarget] = useState<CollectedAd | null>(null);
@@ -207,6 +208,13 @@ function MinePage() {
           videoUrl: a.video_url ?? null,
         },
       });
+      if (format === "ebook") {
+        toast.success("Projeto criado — gerando eBook completo com IA…");
+        const { ebookId } = await genEbook({ data: { id: r.id, mode: "kdp" } });
+        toast.success("eBook gerado!");
+        navigate({ to: "/produtos/ebook/$id", params: { id: ebookId } });
+        return;
+      }
       toast.success("Estratégia modelada");
       navigate({
         to: "/projetos/$id",

@@ -66,6 +66,7 @@ import { Route as ApiIntegrationsHealthRouteImport } from './routes/api/integrat
 import { Route as ApiIntegrationsStatsRouteImport } from './routes/api/integrations.stats'
 import { Route as ApiMediaPersistRouteImport } from './routes/api/media.persist'
 import { Route as AuthenticatedFacebookViralReelIdRemixRouteImport } from './routes/_authenticated/facebook-viral.$reelId.remix'
+import { Route as AuthenticatedProdutosEbookIdRouteImport } from './routes/_authenticated/produtos.ebook.$id'
 import { Route as AuthenticatedProjetosHandoffHandoffIdRouteImport } from './routes/_authenticated/projetos.handoff.$handoffId'
 import { Route as ApiIntegrationsIntelligenceRunRouteImport } from './routes/api/integrations.intelligence.run'
 import { Route as ApiIntegrationsMiningRunRouteImport } from './routes/api/integrations.mining.run'
@@ -383,6 +384,12 @@ const AuthenticatedFacebookViralReelIdRemixRoute =
     path: '/$reelId/remix',
     getParentRoute: () => AuthenticatedFacebookViralRoute,
   } as any)
+const AuthenticatedProdutosEbookIdRoute =
+  AuthenticatedProdutosEbookIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedProdutosEbookRoute,
+  } as any)
 const AuthenticatedProjetosHandoffHandoffIdRoute =
   AuthenticatedProjetosHandoffHandoffIdRouteImport.update({
     id: '/handoff/$handoffId',
@@ -449,7 +456,7 @@ export interface FileRoutesByFullPath {
   '/launch-analyzer/$id': typeof AuthenticatedLaunchAnalyzerIdRoute
   '/motor-afiliados-seo/$id': typeof AuthenticatedMotorAfiliadosSeoIdRoute
   '/oferta/$id': typeof AuthenticatedOfertaIdRoute
-  '/produtos/ebook': typeof AuthenticatedProdutosEbookRoute
+  '/produtos/ebook': typeof AuthenticatedProdutosEbookRouteWithChildren
   '/projetos/$id': typeof AuthenticatedProjetosIdRoute
   '/storybook/$id': typeof AuthenticatedStorybookIdRoute
   '/api/collector/run': typeof ApiCollectorRunRoute
@@ -459,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/api/integrations/stats': typeof ApiIntegrationsStatsRoute
   '/api/media/persist': typeof ApiMediaPersistRoute
   '/facebook-viral/$reelId/remix': typeof AuthenticatedFacebookViralReelIdRemixRoute
+  '/produtos/ebook/$id': typeof AuthenticatedProdutosEbookIdRoute
   '/projetos/handoff/$handoffId': typeof AuthenticatedProjetosHandoffHandoffIdRoute
   '/api/integrations/intelligence/run': typeof ApiIntegrationsIntelligenceRunRoute
   '/api/integrations/mining/run': typeof ApiIntegrationsMiningRunRoute
@@ -510,7 +518,7 @@ export interface FileRoutesByTo {
   '/launch-analyzer/$id': typeof AuthenticatedLaunchAnalyzerIdRoute
   '/motor-afiliados-seo/$id': typeof AuthenticatedMotorAfiliadosSeoIdRoute
   '/oferta/$id': typeof AuthenticatedOfertaIdRoute
-  '/produtos/ebook': typeof AuthenticatedProdutosEbookRoute
+  '/produtos/ebook': typeof AuthenticatedProdutosEbookRouteWithChildren
   '/projetos/$id': typeof AuthenticatedProjetosIdRoute
   '/storybook/$id': typeof AuthenticatedStorybookIdRoute
   '/api/collector/run': typeof ApiCollectorRunRoute
@@ -520,6 +528,7 @@ export interface FileRoutesByTo {
   '/api/integrations/stats': typeof ApiIntegrationsStatsRoute
   '/api/media/persist': typeof ApiMediaPersistRoute
   '/facebook-viral/$reelId/remix': typeof AuthenticatedFacebookViralReelIdRemixRoute
+  '/produtos/ebook/$id': typeof AuthenticatedProdutosEbookIdRoute
   '/projetos/handoff/$handoffId': typeof AuthenticatedProjetosHandoffHandoffIdRoute
   '/api/integrations/intelligence/run': typeof ApiIntegrationsIntelligenceRunRoute
   '/api/integrations/mining/run': typeof ApiIntegrationsMiningRunRoute
@@ -573,7 +582,7 @@ export interface FileRoutesById {
   '/_authenticated/launch-analyzer/$id': typeof AuthenticatedLaunchAnalyzerIdRoute
   '/_authenticated/motor-afiliados-seo/$id': typeof AuthenticatedMotorAfiliadosSeoIdRoute
   '/_authenticated/oferta/$id': typeof AuthenticatedOfertaIdRoute
-  '/_authenticated/produtos/ebook': typeof AuthenticatedProdutosEbookRoute
+  '/_authenticated/produtos/ebook': typeof AuthenticatedProdutosEbookRouteWithChildren
   '/_authenticated/projetos/$id': typeof AuthenticatedProjetosIdRoute
   '/_authenticated/storybook/$id': typeof AuthenticatedStorybookIdRoute
   '/api/collector/run': typeof ApiCollectorRunRoute
@@ -583,6 +592,7 @@ export interface FileRoutesById {
   '/api/integrations/stats': typeof ApiIntegrationsStatsRoute
   '/api/media/persist': typeof ApiMediaPersistRoute
   '/_authenticated/facebook-viral/$reelId/remix': typeof AuthenticatedFacebookViralReelIdRemixRoute
+  '/_authenticated/produtos/ebook/$id': typeof AuthenticatedProdutosEbookIdRoute
   '/_authenticated/projetos/handoff/$handoffId': typeof AuthenticatedProjetosHandoffHandoffIdRoute
   '/api/integrations/intelligence/run': typeof ApiIntegrationsIntelligenceRunRoute
   '/api/integrations/mining/run': typeof ApiIntegrationsMiningRunRoute
@@ -646,6 +656,7 @@ export interface FileRouteTypes {
     | '/api/integrations/stats'
     | '/api/media/persist'
     | '/facebook-viral/$reelId/remix'
+    | '/produtos/ebook/$id'
     | '/projetos/handoff/$handoffId'
     | '/api/integrations/intelligence/run'
     | '/api/integrations/mining/run'
@@ -707,6 +718,7 @@ export interface FileRouteTypes {
     | '/api/integrations/stats'
     | '/api/media/persist'
     | '/facebook-viral/$reelId/remix'
+    | '/produtos/ebook/$id'
     | '/projetos/handoff/$handoffId'
     | '/api/integrations/intelligence/run'
     | '/api/integrations/mining/run'
@@ -769,6 +781,7 @@ export interface FileRouteTypes {
     | '/api/integrations/stats'
     | '/api/media/persist'
     | '/_authenticated/facebook-viral/$reelId/remix'
+    | '/_authenticated/produtos/ebook/$id'
     | '/_authenticated/projetos/handoff/$handoffId'
     | '/api/integrations/intelligence/run'
     | '/api/integrations/mining/run'
@@ -1194,6 +1207,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFacebookViralReelIdRemixRouteImport
       parentRoute: typeof AuthenticatedFacebookViralRoute
     }
+    '/_authenticated/produtos/ebook/$id': {
+      id: '/_authenticated/produtos/ebook/$id'
+      path: '/$id'
+      fullPath: '/produtos/ebook/$id'
+      preLoaderRoute: typeof AuthenticatedProdutosEbookIdRouteImport
+      parentRoute: typeof AuthenticatedProdutosEbookRoute
+    }
     '/_authenticated/projetos/handoff/$handoffId': {
       id: '/_authenticated/projetos/handoff/$handoffId'
       path: '/handoff/$handoffId'
@@ -1292,6 +1312,20 @@ const AuthenticatedStorybookRouteWithChildren =
     AuthenticatedStorybookRouteChildren,
   )
 
+interface AuthenticatedProdutosEbookRouteChildren {
+  AuthenticatedProdutosEbookIdRoute: typeof AuthenticatedProdutosEbookIdRoute
+}
+
+const AuthenticatedProdutosEbookRouteChildren: AuthenticatedProdutosEbookRouteChildren =
+  {
+    AuthenticatedProdutosEbookIdRoute: AuthenticatedProdutosEbookIdRoute,
+  }
+
+const AuthenticatedProdutosEbookRouteWithChildren =
+  AuthenticatedProdutosEbookRoute._addFileChildren(
+    AuthenticatedProdutosEbookRouteChildren,
+  )
+
 interface AuthenticatedRouteChildren {
   AuthenticatedAnaliseIaRoute: typeof AuthenticatedAnaliseIaRoute
   AuthenticatedCentralMineracaoRoute: typeof AuthenticatedCentralMineracaoRoute
@@ -1330,7 +1364,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedYoutubeRadarRoute: typeof AuthenticatedYoutubeRadarRoute
   AuthenticatedBibliotecaIdRoute: typeof AuthenticatedBibliotecaIdRoute
   AuthenticatedOfertaIdRoute: typeof AuthenticatedOfertaIdRoute
-  AuthenticatedProdutosEbookRoute: typeof AuthenticatedProdutosEbookRoute
+  AuthenticatedProdutosEbookRoute: typeof AuthenticatedProdutosEbookRouteWithChildren
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -1373,7 +1407,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedYoutubeRadarRoute: AuthenticatedYoutubeRadarRoute,
   AuthenticatedBibliotecaIdRoute: AuthenticatedBibliotecaIdRoute,
   AuthenticatedOfertaIdRoute: AuthenticatedOfertaIdRoute,
-  AuthenticatedProdutosEbookRoute: AuthenticatedProdutosEbookRoute,
+  AuthenticatedProdutosEbookRoute: AuthenticatedProdutosEbookRouteWithChildren,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

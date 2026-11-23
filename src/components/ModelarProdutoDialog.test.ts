@@ -22,6 +22,18 @@ const MINERAR_AVANCADO_SRC = readFileSync(
   join(__dirname, "../routes/_authenticated/minerar-avancado.tsx"),
   "utf-8",
 );
+const GENERATE_OFFER_MODAL_SRC = readFileSync(
+  join(__dirname, "minerar/GenerateOfferModal.tsx"),
+  "utf-8",
+);
+const EBOOK_VIEWER_SRC = readFileSync(
+  join(__dirname, "../routes/_authenticated/produtos.ebook.$id.tsx"),
+  "utf-8",
+);
+const PROJETOS_ID_SRC = readFileSync(
+  join(__dirname, "../routes/_authenticated/projetos.$id.tsx"),
+  "utf-8",
+);
 
 describe("PRODUCT_FORMATS — contrato dos 5 formatos pedidos (eBook/Curso/Desafio/Protocolo/Aplicativo)", () => {
   it("expõe exatamente os 5 formatos, nesta ordem", () => {
@@ -84,5 +96,47 @@ describe("project.functions.ts — format é aditivo, nunca muda o mode existent
 
   it("o meta gravado inclui buildFormatMeta(data.format) em vez de reimplementar o mapeamento inline", () => {
     expect(PROJECT_FUNCTIONS_SRC).toMatch(/\.\.\.buildFormatMeta\(data\.format\)/);
+  });
+});
+
+describe("Formato eBook — geração completa real, não um botão demonstrativo", () => {
+  const sites = [
+    { name: "ofertas-salvas.tsx", src: OFERTAS_SALVAS_SRC },
+    { name: "ofertas-escaladas.tsx", src: OFERTAS_ESCALADAS_SRC },
+    { name: "minerar-avancado.tsx", src: MINERAR_AVANCADO_SRC },
+    { name: "GenerateOfferModal.tsx", src: GENERATE_OFFER_MODAL_SRC },
+  ];
+
+  it.each(sites)(
+    "$name: ao escolher formato eBook, chama generateProjectEbook (não só cria o projeto)",
+    ({ src }) => {
+      expect(src).toMatch(/import \{[^}]*generateProjectEbook[^}]*\} from "@\/lib\/project\.functions"/);
+      expect(src).toMatch(/format === "ebook"/);
+      expect(src).toMatch(/genEbook\(\{\s*data:\s*\{[^}]*mode:\s*"kdp"/s);
+    },
+  );
+
+  it.each(sites)(
+    "$name: navega para o visualizador real /produtos/ebook/$id (não para o hub genérico do projeto)",
+    ({ src }) => {
+      expect(src).toMatch(/to:\s*"\/produtos\/ebook\/\$id"/);
+    },
+  );
+
+  it("produtos.ebook.$id.tsx carrega o rascunho real (loadEbookDraft) — não é um picker de template genérico", () => {
+    expect(EBOOK_VIEWER_SRC).toMatch(/loadEbookDraft/);
+    expect(EBOOK_VIEWER_SRC).not.toMatch(/PremiumTemplates/);
+  });
+
+  it("produtos.ebook.$id.tsx exporta PDF com o gerador real (generateEbookPDF), nunca finge sucesso sem capítulos", () => {
+    expect(EBOOK_VIEWER_SRC).toMatch(/generateEbookPDF\(/);
+    expect(EBOOK_VIEWER_SRC).toMatch(/disabled=\{exporting \|\| chapters\.length === 0\}/);
+  });
+
+  it("projetos.$id.tsx: os links de Ebook/Exportar apontam para o visualizador real por id, não para o seletor de templates por search param", () => {
+    expect(PROJETOS_ID_SRC).toMatch(/to="\/produtos\/ebook\/\$id" params=\{\{ id: project\.ebook_id \}\}/);
+    expect(PROJETOS_ID_SRC).not.toMatch(/to="\/produtos\/ebook" search=\{\{ id: project\.ebook_id \}/);
+    // Não promete DOCX/EPUB, que não têm exportador real ligado a este fluxo.
+    expect(PROJETOS_ID_SRC).not.toMatch(/PDF, DOCX, EPUB/);
   });
 });

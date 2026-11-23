@@ -24,6 +24,7 @@ import {
 import { generateEbookPDF, type PdfChapter } from "@/lib/pdf-generator";
 import type { TemplateMaster, TemplateChapter } from "@/lib/ebook/template-master";
 import type { DesignConfig } from "@/lib/pdf-generator";
+import { stripMarkdown } from "@/lib/ebook/preview";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -240,17 +241,6 @@ if (typeof document !== "undefined" && !document.getElementById("ebook-md-styles
   s.id = "ebook-md-styles";
   s.textContent = `.ebook-md h1{font-size:19px;font-weight:800;color:#F0F4FF;margin:14px 0 7px;line-height:1.3}.ebook-md h2{font-size:16px;font-weight:700;color:#D1D9F0;margin:12px 0 6px;line-height:1.4}.ebook-md h3{font-size:14px;font-weight:600;color:#C8D4F0;margin:10px 0 4px}.ebook-md p{margin:0 0 9px;line-height:1.85}.ebook-md ul,.ebook-md ol{padding-left:20px;margin:0 0 9px}.ebook-md li{margin-bottom:4px;line-height:1.7}.ebook-md strong{color:#F0F4FF;font-weight:700}.ebook-md em{font-style:italic}.ebook-md blockquote{border-left:3px solid rgba(255,255,255,0.2);padding-left:12px;margin:8px 0;opacity:0.85}`;
   document.head.appendChild(s);
-}
-
-function stripMarkdown(md: string): string {
-  return md
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/\*\*\*(.+?)\*\*\*/g, "$1")
-    .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/\*(.+?)\*/g, "$1")
-    .replace(/^[-*+]\s+/gm, "• ")
-    .replace(/`(.+?)`/g, "$1")
-    .replace(/\[(.+?)\]\(.+?\)/g, "$1");
 }
 
 async function toPdfChapters(chapters: StudioChapter[]): Promise<PdfChapter[]> {
