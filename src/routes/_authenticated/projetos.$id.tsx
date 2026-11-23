@@ -21,6 +21,8 @@ import {
   LayoutTemplate,
   ShoppingCart,
   Rocket,
+  Smartphone,
+  Terminal,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -299,6 +301,34 @@ function ProjectWorkspace() {
           </Button>
         </div>
       </div>
+
+      {(project.meta as Record<string, unknown> | null)?.format === "aplicativo" ? (
+        <Card className="border-amber-500/30 bg-amber-500/5">
+          <CardContent className="flex flex-wrap items-start gap-3 p-4">
+            <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold text-amber-600 dark:text-amber-400">
+                Formato: Aplicativo — geração manual
+              </p>
+              <p className="text-muted-foreground">
+                Este formato usa o <strong>Craft Anything</strong> (ferramenta local de
+                engenharia reversa "clean room" + IA) para construir um app original inspirado
+                nesta oferta. Ele não roda no servidor do ScalaFlow — é um binário nativo, não
+                uma API hospedada. Para gerar o app agora, rode o CLI localmente:
+              </p>
+              <code className="flex items-center gap-1.5 rounded bg-muted px-2 py-1 text-xs">
+                <Terminal className="h-3.5 w-3.5" /> craft-anything-cli.exe make --target
+                "&lt;site/app de referência&gt;" --request "Recrie este app, de forma original,
+                para {project.niche ?? "este nicho"}"
+              </code>
+              <p className="text-xs text-muted-foreground">
+                Os demais formatos (eBook, Curso, Desafio, Protocolo) continuam 100% automáticos
+                pelas abas abaixo.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Tabs value={tab} onValueChange={handleTabChange}>
         <TabsList className="flex-wrap h-auto">

@@ -29,6 +29,7 @@ import {
 import { openAdLink } from "@/lib/external";
 import { TransformToProjectButton } from "@/components/TransformToProjectButton";
 import { resolveAdImageUrl, resolveAdVideoUrl } from "@/lib/collector/media-url";
+import { ModelarProdutoDialog, type ProductFormat } from "@/components/ModelarProdutoDialog";
 
 type Row = {
   id: string;
@@ -89,6 +90,7 @@ function ScaledPage() {
   const navigate = useNavigate();
   const createFromOffer = useServerFn(createProjectFromOffer);
   const [modeling, setModeling] = useState<string | null>(null);
+  const [formatTarget, setFormatTarget] = useState<Scaled | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -237,13 +239,14 @@ function ScaledPage() {
     });
   };
 
-  const onModel = async (r: Scaled) => {
+  const onModel = async (r: Scaled, format: ProductFormat) => {
     setModeling(r.key);
     try {
       const out = await createFromOffer({
         data: {
           title: `${r.advertiser} — ${r.niche}`,
           niche: r.niche,
+          format,
           promise: r.headline,
           avatar: `Pessoas interessadas em ${r.niche}`,
           uniqueMechanism: "",
@@ -267,6 +270,7 @@ function ScaledPage() {
       toast.error(e instanceof Error ? e.message : "Falha ao modelar");
     } finally {
       setModeling(null);
+      setFormatTarget(null);
     }
   };
 
@@ -371,7 +375,7 @@ function ScaledPage() {
                             size="sm"
                             variant="ghost"
                             disabled={modeling === r.key}
-                            onClick={() => onModel(r)}
+                            onClick={() => setFormatTarget(r)}
                             title="Modelar Estratégia"
                           >
                             <Rocket className="h-3.5 w-3.5 text-primary" />
@@ -416,6 +420,12 @@ function ScaledPage() {
           </CardContent>
         </Card>
       </div>
+      <ModelarProdutoDialog
+        open={!!formatTarget}
+        onOpenChange={(o) => !o && setFormatTarget(null)}
+        confirming={!!formatTarget && modeling === formatTarget.key}
+        onConfirm={(format) => formatTarget && onModel(formatTarget, format)}
+      />
     </TooltipProvider>
   );
 }

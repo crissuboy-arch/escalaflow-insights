@@ -18,6 +18,7 @@ import {
 import { seedFromModule } from "./project/seeding.server";
 import { recordAi } from "./ai/history.server";
 import { dlog, metaKeysOf } from "./debug/log.server";
+import { buildFormatMeta } from "./project/product-format";
 
 const AdInputSchema = z.object({
   headline: z.string().optional(),
@@ -140,9 +141,12 @@ export const listProjects = createServerFn({ method: "GET" })
   });
 
 // Create a project pre-seeded from a mined offer / analysis selected by the user.
+const ProductFormatSchema = z.enum(["ebook", "curso", "desafio", "protocolo", "aplicativo"]);
+
 const FromOfferSchema = z.object({
   title: z.string().min(1),
   niche: z.string().min(1),
+  format: ProductFormatSchema.default("ebook"),
   promise: z.string().default(""),
   avatar: z.string().default(""),
   uniqueMechanism: z.string().default(""),
@@ -209,6 +213,7 @@ export const createProjectFromOffer = createServerFn({ method: "POST" })
         platform: data.platform ?? null,
         country: data.country ?? null,
         scale: scaleSeed,
+        ...buildFormatMeta(data.format),
       } as never,
       step: 2,
     };

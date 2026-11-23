@@ -34,6 +34,7 @@ import {
 } from "@/lib/offer-generator.functions";
 import { createProjectFromOffer } from "@/lib/project.functions";
 import { resolveAdImageUrl } from "@/lib/collector/media-url";
+import { PRODUCT_FORMATS, type ProductFormat } from "@/components/ModelarProdutoDialog";
 
 type Step = "idle" | "analyzing" | "offer" | "vsl" | "ads" | "done" | "error";
 
@@ -88,6 +89,7 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set(["analyzing"]));
+  const [format, setFormat] = useState<ProductFormat>("ebook");
 
   const toggle = (key: string) =>
     setExpanded((s) => {
@@ -199,6 +201,7 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
         data: {
           title: newOffer.name,
           niche: ad.niche,
+          format,
           promise: newOffer.promise,
           avatar: newOffer.targetAudience,
           uniqueMechanism: newOffer.mechanism,
@@ -552,13 +555,34 @@ export function GenerateOfferModal({ ad, keyword, open, onClose }: Props) {
                   <Rocket className="mr-2 h-4 w-4" /> Abrir Projeto no EscalaFlow
                 </Button>
               ) : (
-                <Button
-                  className="w-full text-white"
-                  style={{ background: "var(--gradient-primary)" }}
-                  onClick={handleSave}
-                >
-                  <FolderOpen className="mr-2 h-4 w-4" /> Salvar no Projeto EscalaFlow
-                </Button>
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-slate-400">Formato do produto</p>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {PRODUCT_FORMATS.map((f) => (
+                      <button
+                        key={f.value}
+                        type="button"
+                        onClick={() => setFormat(f.value)}
+                        title={f.description}
+                        className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[10px] transition ${
+                          format === f.value
+                            ? "border-blue-400 bg-blue-500/10 text-blue-300"
+                            : "border-white/10 text-slate-400 hover:border-white/20"
+                        }`}
+                      >
+                        <f.icon className="h-3.5 w-3.5" />
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <Button
+                    className="w-full text-white"
+                    style={{ background: "var(--gradient-primary)" }}
+                    onClick={handleSave}
+                  >
+                    <FolderOpen className="mr-2 h-4 w-4" /> Salvar no Projeto EscalaFlow
+                  </Button>
+                </div>
               )}
             </div>
           )}

@@ -65,6 +65,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { createProjectFromOffer } from "@/lib/project.functions";
 import { SkillButton } from "@/components/module-skills/SkillButton";
 import { GenerateOfferModal } from "@/components/minerar/GenerateOfferModal";
+import { ModelarProdutoDialog, type ProductFormat } from "@/components/ModelarProdutoDialog";
 import { TransformToProjectButton } from "@/components/TransformToProjectButton";
 import { resolveAdImageUrl, resolveAdVideoUrl } from "@/lib/collector/media-url";
 
@@ -178,6 +179,47 @@ function MinePage() {
   const createFromOffer = useServerFn(createProjectFromOffer);
   const [modeling, setModeling] = useState<string | null>(null);
   const [generateTarget, setGenerateTarget] = useState<CollectedAd | null>(null);
+  const [formatTarget, setFormatTarget] = useState<CollectedAd | null>(null);
+
+  const onModelarEstrategia = async (a: CollectedAd, format: ProductFormat) => {
+    const key = a.id;
+    setModeling(key);
+    try {
+      const r = await createFromOffer({
+        data: {
+          title: `${a.advertiser} — ${a.niche}`,
+          niche: a.niche,
+          format,
+          promise: a.headline,
+          avatar: `Pessoas interessadas em ${a.niche}`,
+          uniqueMechanism: a.promise ?? "",
+          pains: [],
+          desires: [],
+          source_ad_key: key,
+          cover_url: a.image_url ?? null,
+          advertiser: a.advertiser,
+          platform: a.platform,
+          country: a.country,
+          headline: a.headline,
+          copy: a.copy ?? undefined,
+          cta: a.cta ?? undefined,
+          imageUrl: a.image_url ?? null,
+          videoUrl: a.video_url ?? null,
+        },
+      });
+      toast.success("Estratégia modelada");
+      navigate({
+        to: "/projetos/$id",
+        params: { id: r.id },
+        search: { tab: "escala" } as never,
+      });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao modelar");
+    } finally {
+      setModeling(null);
+      setFormatTarget(null);
+    }
+  };
 
   // Filter state persisted in URL so navigating back restores it
   const keyword = search.keyword ?? "";
@@ -1168,42 +1210,7 @@ function MinePage() {
                             variant="secondary"
                             className="sm:col-span-2"
                             disabled={modeling === key}
-                            onClick={async () => {
-                              setModeling(key);
-                              try {
-                                const r = await createFromOffer({
-                                  data: {
-                                    title: `${a.advertiser} — ${a.niche}`,
-                                    niche: a.niche,
-                                    promise: a.headline,
-                                    avatar: `Pessoas interessadas em ${a.niche}`,
-                                    uniqueMechanism: a.promise ?? "",
-                                    pains: [],
-                                    desires: [],
-                                    source_ad_key: key,
-                                    cover_url: a.image_url ?? null,
-                                    advertiser: a.advertiser,
-                                    platform: a.platform,
-                                    country: a.country,
-                                    headline: a.headline,
-                                    copy: a.copy ?? undefined,
-                                    cta: a.cta ?? undefined,
-                                    imageUrl: a.image_url ?? null,
-                                    videoUrl: a.video_url ?? null,
-                                  },
-                                });
-                                toast.success("Estratégia modelada");
-                                navigate({
-                                  to: "/projetos/$id",
-                                  params: { id: r.id },
-                                  search: { tab: "escala" } as never,
-                                });
-                              } catch (e) {
-                                toast.error(e instanceof Error ? e.message : "Falha ao modelar");
-                              } finally {
-                                setModeling(null);
-                              }
-                            }}
+                            onClick={() => setFormatTarget(a)}
                           >
                             <Rocket className="mr-1 h-3.5 w-3.5" />{" "}
                             {modeling === key ? "Modelando…" : "Modelar Estratégia"}
@@ -1381,6 +1388,12 @@ function MinePage() {
           onClose={() => setGenerateTarget(null)}
         />
       )}
+      <ModelarProdutoDialog
+        open={!!formatTarget}
+        onOpenChange={(o) => !o && setFormatTarget(null)}
+        confirming={!!formatTarget && modeling === formatTarget.id}
+        onConfirm={(format) => formatTarget && onModelarEstrategia(formatTarget, format)}
+      />
     </div>
   );
 }

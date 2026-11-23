@@ -28,6 +28,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { createProjectFromOffer } from "@/lib/project.functions";
 import { resolveAdImageUrl, resolveAdVideoUrl } from "@/lib/collector/media-url";
 import { OpportunityMedia } from "@/components/OpportunityMedia";
+import { ModelarProdutoDialog, type ProductFormat } from "@/components/ModelarProdutoDialog";
 
 export const Route = createFileRoute("/_authenticated/ofertas-salvas")({ component: SavedPage });
 
@@ -37,6 +38,7 @@ function SavedPage() {
   const [ads, setAds] = useState<PersistedAd[]>([]);
   const createFromOffer = useServerFn(createProjectFromOffer);
   const [creating, setCreating] = useState<string | null>(null);
+  const [formatTarget, setFormatTarget] = useState<PersistedAd | null>(null);
 
   const load = async () => setAds(await fetchSavedAds());
   useEffect(() => {
@@ -56,13 +58,14 @@ function SavedPage() {
     navigate({ to: "/analise-ia", search: { ad: a.key } as never });
   };
 
-  const onUseAsProject = async (a: PersistedAd) => {
+  const onUseAsProject = async (a: PersistedAd, format: ProductFormat) => {
     setCreating(a.key);
     try {
       const r = await createFromOffer({
         data: {
           title: `${a.advertiser} — ${a.niche}`,
           niche: a.niche,
+          format,
           promise: a.headline,
           avatar: `Pessoas interessadas em ${a.niche}`,
           uniqueMechanism: "",
@@ -86,6 +89,7 @@ function SavedPage() {
       toast.error(e instanceof Error ? e.message : "Falha ao criar projeto");
     } finally {
       setCreating(null);
+      setFormatTarget(null);
     }
   };
 
@@ -157,7 +161,7 @@ function SavedPage() {
                       variant="secondary"
                       className="col-span-2"
                       disabled={creating === a.key}
-                      onClick={() => onUseAsProject(a)}
+                      onClick={() => setFormatTarget(a)}
                     >
                       <Rocket className="mr-1 h-3.5 w-3.5" />
                       {creating === a.key ? "Modelando…" : "Modelar Estratégia"}
@@ -184,6 +188,12 @@ function SavedPage() {
           ))}
         </div>
       )}
+      <ModelarProdutoDialog
+        open={!!formatTarget}
+        onOpenChange={(o) => !o && setFormatTarget(null)}
+        confirming={!!formatTarget && creating === formatTarget.key}
+        onConfirm={(format) => formatTarget && onUseAsProject(formatTarget, format)}
+      />
     </div>
   );
 }
