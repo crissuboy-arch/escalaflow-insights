@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { motion } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 import logoHorizontal from "@/assets/brand/logo-horizontal.png";
@@ -110,7 +109,6 @@ function LoginPage() {
       {/* Top-right controls */}
       <div className="absolute right-4 top-4 z-10 flex gap-1">
         <LanguageSwitcher />
-        <ThemeToggle />
       </div>
 
       <motion.div

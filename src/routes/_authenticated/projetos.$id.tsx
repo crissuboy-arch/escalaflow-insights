@@ -102,6 +102,7 @@ function ProjectWorkspace() {
 
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "ebook" | "playbook" | "combo">(null);
   const TABS = [
     "briefing",
@@ -141,11 +142,14 @@ function ProjectWorkspace() {
   }, [search.tab]);
 
   async function refresh() {
+    setLoadError(null);
     try {
       const data = await load({ data: { id } });
       setProject(data as unknown as Project);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao carregar projeto");
+      const message = e instanceof Error ? e.message : "Falha ao carregar projeto";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -234,10 +238,27 @@ function ProjectWorkspace() {
     }
   }
 
-  if (loading || !project) {
+  if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
+        <h2 className="text-2xl font-bold">Não foi possível abrir este projeto</h2>
+        <p className="max-w-md text-sm text-muted-foreground">
+          {loadError ?? "Erro desconhecido ao carregar o projeto."}
+        </p>
+        <div className="flex gap-2">
+          <Button onClick={refresh}>Tentar novamente</Button>
+          <Button variant="outline" onClick={() => navigate({ to: "/projetos" })}>
+            Voltar para Projetos
+          </Button>
+        </div>
       </div>
     );
   }

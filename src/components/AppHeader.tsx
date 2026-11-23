@@ -1,6 +1,5 @@
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -27,7 +26,6 @@ export function AppHeader() {
       ) : null}
       <div className="ml-auto flex items-center gap-1">
         <LanguageSwitcher />
-        <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="rounded-full">

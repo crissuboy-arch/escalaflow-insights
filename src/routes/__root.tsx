@@ -83,7 +83,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
   // data between users.
   const [queryClient] = useState(() => new QueryClient());
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <head>
         <HeadContent />
       </head>
