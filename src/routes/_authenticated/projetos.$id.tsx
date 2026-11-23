@@ -255,7 +255,7 @@ function ProjectWorkspace() {
         </p>
         <div className="flex gap-2">
           <Button onClick={refresh}>Tentar novamente</Button>
-          <Button variant="outline" onClick={() => navigate({ to: "/projetos" })}>
+          <Button variant="outline" onClick={() => navigate({ to: "/projetos", search: {} as never })}>
             Voltar para Projetos
           </Button>
         </div>
