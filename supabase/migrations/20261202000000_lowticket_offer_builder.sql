@@ -146,7 +146,7 @@ create or replace function public.lowticket_check_oferta_owner()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if new.project_id is not null and not exists (
@@ -167,7 +167,7 @@ create or replace function public.lowticket_check_item_owner()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if not exists (
@@ -175,9 +175,17 @@ begin
   ) then
     raise exception 'oferta_itens.user_id não corresponde ao dono da oferta_lowticket referenciada';
   end if;
+  if new.entregavel_id is not null and not exists (
+    select 1 from public.entregaveis e
+    where e.id = new.entregavel_id
+      and e.user_id = new.user_id
+      and e.oferta_item_id = new.id
+  ) then
+    raise exception 'entregavel_id deve pertencer ao próprio item e utilizador';
+  end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists trg_oferta_itens_owner on public.oferta_itens;
 create trigger trg_oferta_itens_owner
@@ -190,13 +198,20 @@ create or replace function public.lowticket_check_item_child_owner()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if not exists (
     select 1 from public.oferta_itens i where i.id = new.oferta_item_id and i.user_id = new.user_id
   ) then
     raise exception 'user_id não corresponde ao dono do oferta_item_id referenciado';
+  end if;
+  if TG_TABLE_NAME = 'entregaveis' and exists (
+    select 1 from public.oferta_itens i
+    where i.entregavel_id = new.id
+      and (i.id <> new.oferta_item_id or i.user_id <> new.user_id)
+  ) then
+    raise exception 'entregável referenciado não pode ser transferido para outro item';
   end if;
   return new;
 end;
@@ -216,7 +231,7 @@ create or replace function public.lowticket_check_cost_ledger_owner()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if new.project_id is not null and not exists (
@@ -232,3 +247,9 @@ drop trigger if exists trg_ai_cost_ledger_owner on public.ai_cost_ledger;
 create trigger trg_ai_cost_ledger_owner
   before insert or update on public.ai_cost_ledger
   for each row execute function public.lowticket_check_cost_ledger_owner();
+
+-- Trigger functions are internal; block direct invocation by API roles.
+revoke all on function public.lowticket_check_oferta_owner() from public, anon, authenticated;
+revoke all on function public.lowticket_check_item_owner() from public, anon, authenticated;
+revoke all on function public.lowticket_check_item_child_owner() from public, anon, authenticated;
+revoke all on function public.lowticket_check_cost_ledger_owner() from public, anon, authenticated;
