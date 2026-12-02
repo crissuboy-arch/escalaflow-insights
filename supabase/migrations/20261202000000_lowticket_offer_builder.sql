@@ -1,0 +1,134 @@
+-- Construtor de ofertas low ticket (produto principal + 3 order bumps + 4
+-- bônus) — schema aditivo. Não toca em projects, checkout, collected_ads,
+-- ebooks, playbooks nem em nenhuma tabela/miner existente. Esta migração é
+-- só o schema (Fase 1 do plano "ScalaFlow -> plataforma de infoprodutos
+-- low ticket") — nenhuma UI/server function usa estas tabelas ainda.
+--
+-- Todas por-utilizador (RLS user_id = auth.uid()), igual ao padrão já usado
+-- em viral_pages/viral_reels/etc. (20261104000000_facebook_viral_module.sql).
+
+-- 1. Oferta low ticket (1 por projeto) — ligada a um projects existente.
+create table if not exists public.ofertas_lowticket (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  project_id uuid references public.projects(id) on delete cascade,
+  titulo text not null default '',
+  promessa text,
+  preco text,
+  preco_ancora text,
+  garantia text,
+  url_referencia text,              -- página analisada que inspirou a oferta
+  sinais_referencia jsonb,          -- stack de valor / preço / bônus extraídos da URL
+  status text not null default 'pendente',   -- pendente | processando | pronta | erro
+  erro_mensagem text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_ofertas_lowticket_user on public.ofertas_lowticket (user_id, created_at desc);
+create index if not exists idx_ofertas_lowticket_project on public.ofertas_lowticket (project_id);
+
+-- 2. Itens da oferta: exatamente 1 'principal' + 3 'order_bump' + 4 'bonus'
+-- por oferta (a contagem é validada na aplicação, não aqui — manter o
+-- schema simples e deixar a regra de negócio no server function).
+create table if not exists public.oferta_itens (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  oferta_id uuid not null references public.ofertas_lowticket(id) on delete cascade,
+  tipo text not null,                -- principal | order_bump | bonus
+  posicao integer not null default 0,
+  titulo text not null default '',
+  preco text,
+  gatilho_psicologico text,
+  conteudo jsonb not null default '{}'::jsonb,
+  status text not null default 'pendente',   -- pendente | processando | pronto | erro
+  erro_mensagem text,
+  entregavel_id uuid,                -- fk lógica para entregaveis.id (ver abaixo; sem FK cruzada por ordem de criação)
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (oferta_id, tipo, posicao)
+);
+create index if not exists idx_oferta_itens_user on public.oferta_itens (user_id);
+create index if not exists idx_oferta_itens_oferta on public.oferta_itens (oferta_id, tipo, posicao);
+
+-- 3. Entregáveis (PDF/kit gerado para um item da oferta).
+create table if not exists public.entregaveis (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  oferta_item_id uuid not null references public.oferta_itens(id) on delete cascade,
+  tipo text not null,                -- ebook | atividade | kit_imprimivel
+  conteudo jsonb not null default '{}'::jsonb,
+  pdf_url text,
+  paginas integer,
+  status text not null default 'pendente',   -- pendente | processando | pronto | erro
+  erro_mensagem text,
+  custo_estimado_usd numeric(10,4),
+  custo_real_usd numeric(10,4),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_entregaveis_user on public.entregaveis (user_id);
+create index if not exists idx_entregaveis_item on public.entregaveis (oferta_item_id);
+create index if not exists idx_entregaveis_status on public.entregaveis (status) where status in ('pendente', 'processando');
+
+alter table public.oferta_itens
+  add constraint oferta_itens_entregavel_fk foreign key (entregavel_id)
+  references public.entregaveis(id) on delete set null;
+
+-- 4. Mockups / capas / imagens de apresentação.
+create table if not exists public.mockups (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  oferta_item_id uuid not null references public.oferta_itens(id) on delete cascade,
+  tipo text not null,                -- capa | mockup_livro | mockup_dispositivo | apresentacao
+  image_url text,
+  provider text not null default 'pinklogic',   -- gemini | pinklogic
+  status text not null default 'pendente',   -- pendente | processando | pronto | erro
+  erro_mensagem text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_mockups_user on public.mockups (user_id);
+create index if not exists idx_mockups_item on public.mockups (oferta_item_id);
+
+-- 5. Razão de custo de IA (complementa ai_history, não substitui).
+create table if not exists public.ai_cost_ledger (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  project_id uuid references public.projects(id) on delete set null,
+  module text not null,
+  provider text not null,
+  modelo text not null,
+  tokens_estimados integer,
+  custo_estimado_usd numeric(10,4),
+  custo_real_usd numeric(10,4),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_ai_cost_ledger_user on public.ai_cost_ledger (user_id, created_at desc);
+create index if not exists idx_ai_cost_ledger_project on public.ai_cost_ledger (project_id);
+
+-- RLS: todas as tabelas, dono apenas (select/insert/update/delete).
+alter table public.ofertas_lowticket enable row level security;
+alter table public.oferta_itens enable row level security;
+alter table public.entregaveis enable row level security;
+alter table public.mockups enable row level security;
+alter table public.ai_cost_ledger enable row level security;
+
+drop policy if exists "ofertas_lowticket: owner full access" on public.ofertas_lowticket;
+create policy "ofertas_lowticket: owner full access" on public.ofertas_lowticket
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "oferta_itens: owner full access" on public.oferta_itens;
+create policy "oferta_itens: owner full access" on public.oferta_itens
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "entregaveis: owner full access" on public.entregaveis;
+create policy "entregaveis: owner full access" on public.entregaveis
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "mockups: owner full access" on public.mockups;
+create policy "mockups: owner full access" on public.mockups
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "ai_cost_ledger: owner full access" on public.ai_cost_ledger;
+create policy "ai_cost_ledger: owner full access" on public.ai_cost_ledger
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
