@@ -21,6 +21,7 @@ import {
   LayoutTemplate,
   ShoppingCart,
   Rocket,
+  Layers,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -33,6 +34,7 @@ import { CopyTab } from "@/components/pipeline/project/CopyTab";
 import { SalesPageTab } from "@/components/pipeline/project/SalesPageTab";
 import { CreativesTab } from "@/components/pipeline/project/CreativesTab";
 import { CheckoutTab, type CheckoutDraft } from "@/components/pipeline/project/CheckoutTab";
+import { OfertaBuilderTab } from "@/components/pipeline/project/OfertaBuilderTab";
 import { EscalaTab } from "@/components/pipeline/project/EscalaTab";
 import { AiHistoryTab } from "@/components/project/AiHistoryTab";
 import { AgentDeck } from "@/components/agents/AgentDeck";
@@ -309,6 +311,7 @@ function ProjectWorkspace() {
           <TabsTrigger value="copy"><PenLine className="mr-1 h-3.5 w-3.5" />Copy</TabsTrigger>
           <TabsTrigger value="criativos"><Megaphone className="mr-1 h-3.5 w-3.5" />Criativos</TabsTrigger>
           <TabsTrigger value="pagina"><LayoutTemplate className="mr-1 h-3.5 w-3.5" />Página</TabsTrigger>
+          <TabsTrigger value="oferta-lowticket"><Layers className="mr-1 h-3.5 w-3.5" />Oferta Low Ticket</TabsTrigger>
           <TabsTrigger value="checkout"><ShoppingCart className="mr-1 h-3.5 w-3.5" />Checkout</TabsTrigger>
           <TabsTrigger value="escala"><Rocket className="mr-1 h-3.5 w-3.5" />Escala</TabsTrigger>
           <TabsTrigger value="agentes"><Sparkles className="mr-1 h-3.5 w-3.5" />Automação Agentiva</TabsTrigger>
@@ -552,6 +555,9 @@ function ProjectWorkspace() {
             }
             onNext={() => handleTabChange("checkout")}
           />
+        </TabsContent>
+        <TabsContent value="oferta-lowticket">
+          <OfertaBuilderTab projectId={id} />
         </TabsContent>
         <TabsContent value="checkout">
           <CheckoutTab

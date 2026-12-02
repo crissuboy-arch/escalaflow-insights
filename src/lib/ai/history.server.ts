@@ -7,7 +7,8 @@ export type AiModule =
   | "checkout"
   | "escala"
   | "ebook"
-  | "playbook";
+  | "playbook"
+  | "lowticket";
 
 /**
  * Record an AI generation event. Best-effort: failures never break the
