@@ -22,7 +22,8 @@ create table if not exists public.ofertas_lowticket (
   status text not null default 'pendente',   -- pendente | processando | pronta | erro
   erro_mensagem text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint ofertas_lowticket_project_unique unique (project_id)
 );
 create index if not exists idx_ofertas_lowticket_user on public.ofertas_lowticket (user_id, created_at desc);
 create index if not exists idx_ofertas_lowticket_project on public.ofertas_lowticket (project_id);
@@ -132,3 +133,102 @@ create policy "mockups: owner full access" on public.mockups
 drop policy if exists "ai_cost_ledger: owner full access" on public.ai_cost_ledger;
 create policy "ai_cost_ledger: owner full access" on public.ai_cost_ledger
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- 6. Consistência de propriedade entre user_id e os registos relacionados.
+-- A RLS "owner full access" acima só garante que cada LINHA pertence a
+-- quem a lê/escreve; não impede, por si só, que uma linha nova referencie
+-- (por oferta_id/oferta_item_id/project_id) um registo-pai pertencente a
+-- OUTRO utilizador. Os triggers abaixo fecham essa lacuna: todo
+-- insert/update exige que o user_id da linha coincida com o user_id do
+-- registo-pai referenciado.
+
+create or replace function public.lowticket_check_oferta_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.project_id is not null and not exists (
+    select 1 from public.projects p where p.id = new.project_id and p.user_id = new.user_id
+  ) then
+    raise exception 'ofertas_lowticket.user_id não corresponde ao dono do project_id referenciado';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_ofertas_lowticket_owner on public.ofertas_lowticket;
+create trigger trg_ofertas_lowticket_owner
+  before insert or update on public.ofertas_lowticket
+  for each row execute function public.lowticket_check_oferta_owner();
+
+create or replace function public.lowticket_check_item_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.ofertas_lowticket o where o.id = new.oferta_id and o.user_id = new.user_id
+  ) then
+    raise exception 'oferta_itens.user_id não corresponde ao dono da oferta_lowticket referenciada';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_oferta_itens_owner on public.oferta_itens;
+create trigger trg_oferta_itens_owner
+  before insert or update on public.oferta_itens
+  for each row execute function public.lowticket_check_item_owner();
+
+-- Mesma checagem para entregaveis e mockups: ambos referenciam
+-- oferta_item_id, por isso partilham uma única função.
+create or replace function public.lowticket_check_item_child_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.oferta_itens i where i.id = new.oferta_item_id and i.user_id = new.user_id
+  ) then
+    raise exception 'user_id não corresponde ao dono do oferta_item_id referenciado';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_entregaveis_owner on public.entregaveis;
+create trigger trg_entregaveis_owner
+  before insert or update on public.entregaveis
+  for each row execute function public.lowticket_check_item_child_owner();
+
+drop trigger if exists trg_mockups_owner on public.mockups;
+create trigger trg_mockups_owner
+  before insert or update on public.mockups
+  for each row execute function public.lowticket_check_item_child_owner();
+
+create or replace function public.lowticket_check_cost_ledger_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.project_id is not null and not exists (
+    select 1 from public.projects p where p.id = new.project_id and p.user_id = new.user_id
+  ) then
+    raise exception 'ai_cost_ledger.user_id não corresponde ao dono do project_id referenciado';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_ai_cost_ledger_owner on public.ai_cost_ledger;
+create trigger trg_ai_cost_ledger_owner
+  before insert or update on public.ai_cost_ledger
+  for each row execute function public.lowticket_check_cost_ledger_owner();
