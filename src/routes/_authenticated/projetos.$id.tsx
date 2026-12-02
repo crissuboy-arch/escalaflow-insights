@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -23,7 +23,6 @@ import {
   Rocket,
   Layers,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import {
   loadProject,
   updateProject,
@@ -45,10 +44,6 @@ import type { SalesCopy } from "@/lib/copy.server";
 import type { SalesPage } from "@/lib/sales-page.server";
 
 export const Route = createFileRoute("/_authenticated/projetos/$id")({
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/login" });
-  },
   validateSearch: (s: Record<string, unknown>) => ({
     tab: typeof s.tab === "string" ? (s.tab as string) : undefined,
     view:

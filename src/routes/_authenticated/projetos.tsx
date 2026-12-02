@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Flame, BookOpen, Sparkles, Trash2, Copy, ArrowRight, Rocket, Eye, TrendingUp } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import {
   createProject,
   listProjects,
@@ -35,10 +34,6 @@ import {
 import { OpportunityMedia } from "@/components/OpportunityMedia";
 
 export const Route = createFileRoute("/_authenticated/projetos")({
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/login" });
-  },
   validateSearch: (s: Record<string, unknown>) => ({
     novo: s.novo === 1 || s.novo === "1" ? 1 : undefined,
     tab: typeof s.tab === "string" ? (s.tab as string) : undefined,
