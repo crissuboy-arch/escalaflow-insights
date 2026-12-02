@@ -72,6 +72,44 @@ async function loadProjectContext(
   };
 }
 
+/** Busca a oferta do projeto ou cria uma nova. Trata a corrida entre dois
+ *  pedidos concorrentes (ex.: duplo clique): o insert pode falhar com 23505
+ *  (unique_violation em ofertas_lowticket_project_unique) quando o outro
+ *  pedido já criou a linha entre o select e o insert — nesse caso, busca de
+ *  novo em vez de propagar o erro. */
+async function findOrCreateOferta(
+  sb: AnySupabase,
+  userId: string,
+  projectId: string,
+  select: string,
+): Promise<OfertaRow> {
+  const { data: existing } = await sb
+    .from("ofertas_lowticket")
+    .select(select)
+    .eq("project_id", projectId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (existing) return existing as OfertaRow;
+
+  const { data: created, error: createErr } = await sb
+    .from("ofertas_lowticket")
+    .insert({ user_id: userId, project_id: projectId, status: "pendente" })
+    .select(select)
+    .single();
+  if (!createErr) return created as OfertaRow;
+
+  if (createErr.code === "23505") {
+    const { data: afterRace, error: raceErr } = await sb
+      .from("ofertas_lowticket")
+      .select(select)
+      .eq("project_id", projectId)
+      .eq("user_id", userId)
+      .single();
+    if (!raceErr && afterRace) return afterRace as OfertaRow;
+  }
+  throw new Error(createErr.message);
+}
+
 function ctxFromOferta(base: LowTicketContext & { title: string }, oferta: OfertaRow): LowTicketContext {
   const sinais = oferta.sinais_referencia;
   return {
@@ -98,23 +136,8 @@ export const analyzeReferenceUrlFn = createServerFn({ method: "POST" })
     const { userId } = context;
     const sb = context.supabase as AnySupabase;
 
-    const { data: existing } = await sb
-      .from("ofertas_lowticket")
-      .select("id")
-      .eq("project_id", data.projectId)
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    let ofertaId = (existing as { id: string } | null)?.id ?? null;
-    if (!ofertaId) {
-      const { data: created, error: createErr } = await sb
-        .from("ofertas_lowticket")
-        .insert({ user_id: userId, project_id: data.projectId, status: "pendente" })
-        .select("id")
-        .single();
-      if (createErr) throw new Error(createErr.message);
-      ofertaId = created.id as string;
-    }
+    const oferta = await findOrCreateOferta(sb, userId, data.projectId, "id");
+    const ofertaId = oferta.id;
 
     try {
       const conteudo = await extrairConteudoPagina(data.url);
@@ -190,23 +213,7 @@ export const generateLowTicketOfferFn = createServerFn({ method: "POST" })
     const { userId } = context;
     const sb = context.supabase as AnySupabase;
 
-    const { data: existing } = await sb
-      .from("ofertas_lowticket")
-      .select("*")
-      .eq("project_id", data.projectId)
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    let oferta = existing as OfertaRow | null;
-    if (!oferta) {
-      const { data: created, error: createErr } = await sb
-        .from("ofertas_lowticket")
-        .insert({ user_id: userId, project_id: data.projectId, status: "pendente" })
-        .select("*")
-        .single();
-      if (createErr) throw new Error(createErr.message);
-      oferta = created as OfertaRow;
-    }
+    const oferta = await findOrCreateOferta(sb, userId, data.projectId, "*");
 
     await sb
       .from("ofertas_lowticket")
@@ -236,7 +243,7 @@ export const generateLowTicketOfferFn = createServerFn({ method: "POST" })
         },
         ...result.orderBumps.map((item, i) => ({
           user_id: userId,
-          oferta_id: oferta!.id,
+          oferta_id: oferta.id,
           tipo: "order_bump" as const,
           posicao: i,
           titulo: item.titulo,
@@ -247,7 +254,7 @@ export const generateLowTicketOfferFn = createServerFn({ method: "POST" })
         })),
         ...result.bonus.map((item, i) => ({
           user_id: userId,
-          oferta_id: oferta!.id,
+          oferta_id: oferta.id,
           tipo: "bonus" as const,
           posicao: i,
           titulo: item.titulo,

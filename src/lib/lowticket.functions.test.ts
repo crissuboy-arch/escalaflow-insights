@@ -207,6 +207,48 @@ describe("generateLowTicketOfferFn", () => {
       }),
     ).rejects.toThrow("gateway indisponível");
   });
+
+  it("recupera de uma corrida (duplo clique): 23505 no insert busca a oferta já criada em vez de falhar", async () => {
+    const ITEM = { titulo: "Item", preco: "R$ 19", gatilhoPsicologico: "x" };
+    aiGenerateLowTicketOfferMock.mockResolvedValueOnce({
+      principal: { ...ITEM, promessa: "p", precoAncora: "R$ 97", garantia: "7 dias" },
+      orderBumps: [ITEM, ITEM, ITEM],
+      bonus: [ITEM, ITEM, ITEM, ITEM],
+    });
+
+    // Primeiro select (verificação): ninguém achou a oferta ainda.
+    // Insert: outro pedido já criou a linha entretanto -> 23505.
+    // Segundo select (recuperação da corrida): agora encontra a oferta.
+    let selectCalls = 0;
+    const ofertasLowticket = {
+      select: vi.fn(() =>
+        fakeBuilder(selectCalls++ === 0 ? { data: null, error: null } : { data: OFERTA_ROW, error: null }),
+      ),
+      insert: vi.fn(() =>
+        fakeBuilder({
+          data: null,
+          error: { code: "23505", message: 'duplicate key value violates unique constraint "ofertas_lowticket_project_unique"' },
+        }),
+      ),
+      update: vi.fn(() => fakeBuilder({ data: null, error: null })),
+      delete: vi.fn(() => fakeBuilder({ data: null, error: null })),
+    };
+    const rest = fakeSupabase({
+      projects: { select: { data: PROJECT_ROW, error: null } },
+      oferta_itens: { insert: { data: null, error: null }, delete: { data: null, error: null } },
+    });
+    const supabase = {
+      from: vi.fn((table: string) => (table === "ofertas_lowticket" ? ofertasLowticket : rest.from(table))),
+    };
+
+    const result = await (generateLowTicketOfferFn as unknown as (args: unknown) => Promise<unknown>)({
+      data: { projectId: "project-1" },
+      context: { supabase, userId: "user-1" },
+    });
+
+    expect(result).toEqual({ ofertaId: "oferta-1" });
+    expect(ofertasLowticket.select).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("regenerateOfertaItemFn", () => {
