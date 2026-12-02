@@ -1,10 +1,10 @@
-import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { useSidebar } from "@/components/ui/sidebar";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Settings, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/providers/AuthProvider";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -14,12 +14,21 @@ export function AppHeader() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { state } = useSidebar();
+  const { state, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
   const initials = (user?.email ?? "U").slice(0, 2).toUpperCase();
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-primary/15 bg-background/60 px-4 backdrop-blur-xl">
-      <SidebarTrigger />
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={toggleSidebar}
+        className="gap-2"
+        aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+      >
+        {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        <span className="hidden sm:inline">{collapsed ? "Expandir menu" : "Recolher menu"}</span>
+      </Button>
       {collapsed ? (
         <Link to="/dashboard" className="flex items-center gap-2 animate-fade-in" aria-label="Flow">
           <img src={logoMark} alt="" width={24} height={24} className="h-6 w-6 logo-drop-glow" />

@@ -35,6 +35,7 @@ import { SalesPageTab } from "@/components/pipeline/project/SalesPageTab";
 import { CreativesTab } from "@/components/pipeline/project/CreativesTab";
 import { CheckoutTab, type CheckoutDraft } from "@/components/pipeline/project/CheckoutTab";
 import { OfertaBuilderTab } from "@/components/pipeline/project/OfertaBuilderTab";
+import { loadOfertaLowTicketFn } from "@/lib/lowticket.functions";
 import { EscalaTab } from "@/components/pipeline/project/EscalaTab";
 import { AiHistoryTab } from "@/components/project/AiHistoryTab";
 import { AgentDeck } from "@/components/agents/AgentDeck";
@@ -103,9 +104,12 @@ function ProjectWorkspace() {
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<null | "ebook" | "playbook" | "combo">(null);
+  const [ofertaStatus, setOfertaStatus] = useState<string | null>(null);
+  const loadOferta = useServerFn(loadOfertaLowTicketFn);
   const TABS = [
     "briefing",
     "estrutura",
+    "oferta-lowticket",
     "ebook",
     "playbook",
     "copy",
@@ -153,6 +157,13 @@ function ProjectWorkspace() {
   useEffect(() => {
     refresh();
   }, [id]);
+
+  useEffect(() => {
+    loadOferta({ data: { projectId: id } })
+      .then((r) => setOfertaStatus(r.oferta?.status ?? null))
+      .catch(() => setOfertaStatus(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, tab]);
 
   const touch = useServerFn(touchProject);
   const dup = useServerFn(duplicateProject);
@@ -264,6 +275,29 @@ function ProjectWorkspace() {
               {project.niche ? <span>· {project.niche}</span> : null}
               {project.ebook_id ? <Badge variant="outline">Ebook ✓</Badge> : null}
               {project.playbook_id ? <Badge variant="outline">Playbook ✓</Badge> : null}
+              <Badge
+                variant={
+                  ofertaStatus === "pronta"
+                    ? "default"
+                    : ofertaStatus === "erro"
+                      ? "destructive"
+                      : "outline"
+                }
+                className="cursor-pointer gap-1"
+                onClick={() => handleTabChange("oferta-lowticket")}
+              >
+                <Layers className="h-3 w-3" />
+                Oferta Low Ticket:{" "}
+                {ofertaStatus === "pronta"
+                  ? "pronta"
+                  : ofertaStatus === "processando"
+                    ? "gerando…"
+                    : ofertaStatus === "erro"
+                      ? "erro"
+                      : ofertaStatus === "pendente"
+                        ? "pendente"
+                        : "não criada"}
+              </Badge>
             </div>
           </div>
         </div>
@@ -306,12 +340,21 @@ function ProjectWorkspace() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="briefing">Briefing</TabsTrigger>
           <TabsTrigger value="estrutura">Estrutura</TabsTrigger>
+          <TabsTrigger
+            value="oferta-lowticket"
+            className="border border-primary/40 bg-primary/5 font-semibold text-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+          >
+            <Layers className="mr-1 h-3.5 w-3.5" />
+            Oferta Low Ticket
+            <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-[9px] leading-4">
+              Novo
+            </Badge>
+          </TabsTrigger>
           <TabsTrigger value="ebook">Ebook</TabsTrigger>
           <TabsTrigger value="playbook">Playbook</TabsTrigger>
           <TabsTrigger value="copy"><PenLine className="mr-1 h-3.5 w-3.5" />Copy</TabsTrigger>
           <TabsTrigger value="criativos"><Megaphone className="mr-1 h-3.5 w-3.5" />Criativos</TabsTrigger>
           <TabsTrigger value="pagina"><LayoutTemplate className="mr-1 h-3.5 w-3.5" />Página</TabsTrigger>
-          <TabsTrigger value="oferta-lowticket"><Layers className="mr-1 h-3.5 w-3.5" />Oferta Low Ticket</TabsTrigger>
           <TabsTrigger value="checkout"><ShoppingCart className="mr-1 h-3.5 w-3.5" />Checkout</TabsTrigger>
           <TabsTrigger value="escala"><Rocket className="mr-1 h-3.5 w-3.5" />Escala</TabsTrigger>
           <TabsTrigger value="agentes"><Sparkles className="mr-1 h-3.5 w-3.5" />Automação Agentiva</TabsTrigger>
