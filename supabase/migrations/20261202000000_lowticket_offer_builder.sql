@@ -185,7 +185,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_oferta_itens_owner on public.oferta_itens;
 create trigger trg_oferta_itens_owner
